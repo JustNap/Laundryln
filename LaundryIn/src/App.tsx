@@ -10,7 +10,7 @@ import PartnerPage from "./pages/Partner";
 import CourierPage from "./pages/Courier";
 import AdminPage from "./pages/Admin";
 import type { AppScreen, Order, Role, UserProfile } from "./types";
-import { loadOrders, loadUser, saveOrders, saveUser, STORAGE_KEYS, updateOrderInList } from "./services/orderService";
+import { loadOrders, loadUser, loadUsers, saveOrders, saveUser, saveUsers, STORAGE_KEYS, updateOrderInList } from "./services/orderService";
 
 const defaultUsers: Record<Role, UserProfile> = {
   customer: { role: "customer", name: "Rani Pratiwi", email: "rani@email.com", phone: "0812 3456 7890", address: "Jl. Melati No. 24, Bandung" },
@@ -23,17 +23,21 @@ function AppShell({
   role,
   user,
   orders,
+  users,
   onAddOrder,
   onUpdateOrder,
   onUserChange,
+  onDeleteAccount,
   onLogout,
 }: {
   role: Role;
   user: UserProfile;
   orders: Order[];
+  users: UserProfile[];
   onAddOrder: (order: Order) => void;
   onUpdateOrder: (id: string, changes: Partial<Order>) => void;
   onUserChange: (user: UserProfile) => void;
+  onDeleteAccount: () => void;
   onLogout: () => void;
 }) {
   const [page, setPage] = useState("dashboard");
@@ -75,14 +79,15 @@ function AppShell({
       selectedOrderId={selectedOrderId}
       setSelectedOrderId={selectOrder}
       onUserChange={onUserChange}
+      onDeleteAccount={onDeleteAccount}
       onLogout={onLogout}
     />;
   } else if (role === "partner") {
-    content = <PartnerPage page={page} orders={orders} updateOrder={onUpdateOrder} user={user} onUserChange={onUserChange} onLogout={onLogout} />;
+    content = <PartnerPage page={page} orders={orders} updateOrder={onUpdateOrder} user={user} onUserChange={onUserChange} onDeleteAccount={onDeleteAccount} onLogout={onLogout} />;
   } else if (role === "courier") {
-    content = <CourierPage page={page} orders={orders} updateOrder={onUpdateOrder} user={user} onUserChange={onUserChange} onLogout={onLogout} />;
+    content = <CourierPage page={page} orders={orders} updateOrder={onUpdateOrder} user={user} onUserChange={onUserChange} onDeleteAccount={onDeleteAccount} onLogout={onLogout} />;
   } else {
-    content = <AdminPage page={page} orders={orders} updateOrder={onUpdateOrder} />;
+    content = <AdminPage page={page} orders={orders} users={users} updateOrder={onUpdateOrder} />;
   }
 
   return (
@@ -109,8 +114,10 @@ export default function App() {
   const [user, setUser] = useState<UserProfile>(() => loadUser() || defaultUsers.customer);
   const [role, setRole] = useState<Role>(() => loadUser()?.role || "customer");
   const [orders, setOrders] = useState<Order[]>(() => loadOrders());
+  const [registeredUsers, setRegisteredUsers] = useState<UserProfile[]>(() => loadUsers());
 
   useEffect(() => saveOrders(orders), [orders]);
+  useEffect(() => saveUsers(registeredUsers), [registeredUsers]);
 
   const addOrder = (order: Order) => setOrders((current) => [order, ...current]);
   const updateOrder = (id: string, changes: Partial<Order>) => setOrders((current) => updateOrderInList(current, id, changes));
@@ -130,6 +137,20 @@ export default function App() {
     setScreen("landing");
   };
 
+  const deleteAccount = () => {
+    const email = user.email.trim().toLowerCase();
+    setRegisteredUsers((current) => current.filter((item) => !(item.email.toLowerCase() === email && item.role === role)));
+    setOrders((current) => {
+      if (role === "customer") return current.filter((order) => (order.customerEmail || "").toLowerCase() !== email);
+      if (role === "partner") return current.map((order) => order.partnerEmail?.toLowerCase() === email ? { ...order, partnerEmail: undefined } : order);
+      if (role === "courier") return current.map((order) => order.courierEmail?.toLowerCase() === email ? { ...order, courierEmail: undefined, courierName: undefined } : order);
+      return current;
+    });
+    localStorage.removeItem(STORAGE_KEYS.profile);
+    localStorage.removeItem(STORAGE_KEYS.selectedOrder);
+    logout();
+  };
+
   const openRegister = (roleToSelect: Role = "customer") => {
     setInitialRole(roleToSelect);
     setScreen("register");
@@ -143,10 +164,44 @@ export default function App() {
     return <Auth
       mode={screen}
       initialRole={initialRole}
+      registeredUsers={registeredUsers}
       onBack={() => setScreen("landing")}
-      onSuccess={login}
+      onSuccess={(nextUser) => {
+        if (screen === "register") setRegisteredUsers((current) => [...current, nextUser]);
+        login(nextUser);
+      }}
       onSwitch={() => setScreen(screen === "login" ? "register" : "login")}
     />;
   }
-  return <AppShell role={role} user={user} orders={orders} onAddOrder={addOrder} onUpdateOrder={updateOrder} onUserChange={(nextUser) => { setUser(nextUser); saveUser(nextUser); }} onLogout={logout} />;
+  return <AppShell
+    role={role}
+    user={user}
+    orders={orders}
+    users={registeredUsers}
+    onAddOrder={addOrder}
+    onUpdateOrder={updateOrder}
+    onUserChange={(nextUser) => {
+      const oldEmail = user.email.toLowerCase();
+      const newEmail = nextUser.email.trim().toLowerCase();
+      setUser(nextUser);
+      saveUser(nextUser);
+      setRegisteredUsers((current) => current.map((item) =>
+        item.role === user.role && item.email.toLowerCase() === oldEmail ? nextUser : item,
+      ));
+      setOrders((current) => current.map((order) => {
+        if (user.role === "customer" && (order.customerEmail || "").toLowerCase() === oldEmail) {
+          return { ...order, customerEmail: newEmail, customer: nextUser.name };
+        }
+        if (user.role === "partner" && order.partnerEmail?.toLowerCase() === oldEmail) {
+          return { ...order, partnerEmail: newEmail };
+        }
+        if (user.role === "courier" && order.courierEmail?.toLowerCase() === oldEmail) {
+          return { ...order, courierEmail: newEmail, courierName: nextUser.name };
+        }
+        return order;
+      }));
+    }}
+    onDeleteAccount={deleteAccount}
+    onLogout={logout}
+  />;
 }

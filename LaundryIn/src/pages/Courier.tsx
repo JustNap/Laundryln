@@ -13,23 +13,25 @@ interface CourierPageProps {
   user: UserProfile;
   onUserChange: (user: UserProfile) => void;
   onLogout: () => void;
+  onDeleteAccount: () => void;
 }
 
-export default function CourierPage({ page, orders, updateOrder, user, onUserChange, onLogout }: CourierPageProps) {
+export default function CourierPage({ page, orders, updateOrder, user, onUserChange, onDeleteAccount, onLogout }: CourierPageProps) {
   const [selected, setSelected] = useState<Order | null>(null);
-  if (page === "profile") return <ProfilePanel user={user} onUserChange={onUserChange} onLogout={onLogout} />;
+  if (page === "profile") return <ProfilePanel user={user} onUserChange={onUserChange} onLogout={onLogout} onDeleteAccount={onDeleteAccount} />;
 
-  const pickups = orders.filter((order) => order.status === "Dijadwalkan");
-  const deliveries = orders.filter((order) => ["Siap Diantar", "Dalam Pengantaran"].includes(order.status));
+  const visibleOrders = orders.filter((order) => !order.courierEmail || order.courierEmail.toLowerCase() === user.email.toLowerCase());
+  const pickups = visibleOrders.filter((order) => order.status === "Dijadwalkan");
+  const deliveries = visibleOrders.filter((order) => ["Siap Diantar", "Dalam Pengantaran"].includes(order.status));
   const tasks = page === "pickup" ? pickups : page === "delivery" ? deliveries : [...pickups, ...deliveries];
 
   return <>
     {page === "dashboard" && <>
       <div className="courier-banner"><div><span>STATUS HARI INI</span><h2>Siap bertugas, {user.name.split(" ")[0]}?</h2><p>Kamu memiliki {pickups.length + deliveries.length} tugas terjadwal hari ini.</p></div><div className="online"><i /> Aktif menerima tugas (simulasi)</div></div>
-      <div className="stats-grid three"><StatCard label="Penjemputan" value={`${pickups.length}`} note="Tugas menunggu" icon="order" /><StatCard label="Pengantaran" value={`${deliveries.length}`} note="Tugas hari ini" icon="truck" tone="cyan" /><StatCard label="Tugas Selesai" value={`${orders.filter((order) => order.status === "Selesai").length}`} note="Dari data demo" icon="check" tone="green" /></div>
+      <div className="stats-grid three"><StatCard label="Penjemputan" value={`${pickups.length}`} note="Tugas menunggu" icon="order" /><StatCard label="Pengantaran" value={`${deliveries.length}`} note="Tugas hari ini" icon="truck" tone="cyan" /><StatCard label="Tugas Selesai" value={`${visibleOrders.filter((order) => order.status === "Selesai" && order.courierEmail?.toLowerCase() === user.email.toLowerCase()).length}`} note="Dari data demo" icon="check" tone="green" /></div>
     </>}
     <TaskList title={page === "pickup" ? "Tugas Penjemputan" : page === "delivery" ? "Tugas Pengantaran" : "Tugas Berikutnya"} orders={tasks} onTask={setSelected} />
-    {selected && <ManageOrder order={selected} close={() => setSelected(null)} updateOrder={updateOrder} role="courier" />}
+    {selected && <ManageOrder order={selected} close={() => setSelected(null)} updateOrder={updateOrder} role="courier" user={user} />}
   </>;
 }
 

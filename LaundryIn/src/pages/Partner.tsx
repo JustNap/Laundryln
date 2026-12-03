@@ -14,35 +14,37 @@ interface PartnerPageProps {
   user: UserProfile;
   onUserChange: (user: UserProfile) => void;
   onLogout: () => void;
+  onDeleteAccount: () => void;
 }
 
-export default function PartnerPage({ page, orders, updateOrder, user, onUserChange, onLogout }: PartnerPageProps) {
+export default function PartnerPage({ page, orders, updateOrder, user, onUserChange, onDeleteAccount, onLogout }: PartnerPageProps) {
   const [selected, setSelected] = useState<Order | null>(null);
+  const visibleOrders = orders.filter((order) => !order.partnerEmail || order.partnerEmail.toLowerCase() === user.email.toLowerCase());
   const action = (order: Order) => <button className="table-action" onClick={() => setSelected(order)}>Kelola</button>;
 
-  if (page === "profile") return <ProfilePanel user={user} onUserChange={onUserChange} onLogout={onLogout} />;
+  if (page === "profile") return <ProfilePanel user={user} onUserChange={onUserChange} onLogout={onLogout} onDeleteAccount={onDeleteAccount} />;
 
   if (page === "dashboard") {
-    const activeRevenue = orders.filter((order) => order.payment === "Lunas").reduce((sum, order) => sum + order.total, 0);
+    const activeRevenue = visibleOrders.filter((order) => order.payment === "Lunas").reduce((sum, order) => sum + order.total, 0);
     return <>
       <div className="stats-grid four">
-        <StatCard label="Pesanan Hari Ini" value={`${orders.length}`} note="Total pesanan contoh" icon="order" />
-        <StatCard label="Sedang Diproses" value={`${orders.filter((order) => ["Diterima Laundry", "Sedang Dicuci"].includes(order.status)).length}`} note="Perlu dipantau" icon="shirt" tone="cyan" />
-        <StatCard label="Siap Diantar" value={`${orders.filter((order) => order.status === "Siap Diantar").length}`} note="Menunggu kurir" icon="truck" tone="purple" />
+        <StatCard label="Total Pesanan" value={`${visibleOrders.length}`} note="Pesanan yang dapat dikelola mitra ini" icon="order" />
+        <StatCard label="Sedang Diproses" value={`${visibleOrders.filter((order) => ["Diterima Laundry", "Sedang Dicuci"].includes(order.status)).length}`} note="Perlu dipantau" icon="shirt" tone="cyan" />
+        <StatCard label="Siap Diantar" value={`${visibleOrders.filter((order) => order.status === "Siap Diantar").length}`} note="Menunggu kurir" icon="truck" tone="purple" />
         <StatCard label="Transaksi Lunas" value={formatRupiah(activeRevenue)} note="Akumulasi data demo" icon="wallet" tone="green" />
       </div>
-      <section className="panel"><div className="panel-title"><div><h3>Pesanan Terbaru</h3><p>Pesanan yang membutuhkan perhatianmu</p></div></div><OrderTable orders={orders.slice(0, 6)} action={action} /></section>
-      {selected && <ManageOrder order={selected} close={() => setSelected(null)} updateOrder={updateOrder} role="partner" />}
+      <section className="panel"><div className="panel-title"><div><h3>Pesanan Terbaru</h3><p>Pesanan yang membutuhkan perhatianmu</p></div></div><OrderTable orders={visibleOrders.slice(0, 6)} action={action} /></section>
+      {selected && <ManageOrder order={selected} close={() => setSelected(null)} updateOrder={updateOrder} role="partner" user={user} />}
     </>;
   }
 
   const filtered = page === "orders"
-    ? orders.filter((order) => ["Menunggu Konfirmasi", "Dijemput Kurir", "Diterima Laundry"].includes(order.status))
-    : orders.filter((order) => ["Diterima Laundry", "Sedang Dicuci", "Siap Diantar"].includes(order.status));
+    ? visibleOrders.filter((order) => ["Menunggu Konfirmasi", "Dijemput Kurir", "Diterima Laundry"].includes(order.status))
+    : visibleOrders.filter((order) => ["Diterima Laundry", "Sedang Dicuci", "Siap Diantar"].includes(order.status));
 
   return <>
     <section className="panel"><div className="panel-title"><div><h3>{page === "orders" ? "Pesanan Masuk" : "Proses Laundry"}</h3><p>Kelola pesanan, jumlah item, dokumentasi, dan status.</p></div></div><OrderTable orders={filtered} action={action} /></section>
-    {selected && <ManageOrder order={selected} close={() => setSelected(null)} updateOrder={updateOrder} role="partner" />}
+    {selected && <ManageOrder order={selected} close={() => setSelected(null)} updateOrder={updateOrder} role="partner" user={user} />}
   </>;
 }
 
@@ -51,9 +53,10 @@ interface ManageOrderProps {
   close: () => void;
   updateOrder: (id: string, changes: Partial<Order>) => void;
   role: "partner" | "courier";
+  user: UserProfile;
 }
 
-export function ManageOrder({ order, close, updateOrder, role }: ManageOrderProps) {
+export function ManageOrder({ order, close, updateOrder, role, user }: ManageOrderProps) {
   const [items, setItems] = useState(order.items || 0);
   const [weight, setWeight] = useState(order.weight);
   const [photo, setPhoto] = useState(order.photo || "");
@@ -63,7 +66,19 @@ export function ManageOrder({ order, close, updateOrder, role }: ManageOrderProp
   const [status, setStatus] = useState<OrderStatus>(allowed[0] || order.status);
 
   const save = () => {
-    updateOrder(order.id, { status, items, weight, photo, courierName: role === "courier" ? "Arif Setiawan" : order.courierName });
+    const changes: Partial<Order> = { status };
+    if (role === "partner") {
+      changes.items = items;
+      changes.weight = weight;
+      changes.photo = photo;
+      changes.partnerEmail = user.email;
+      const unitPrice: Record<string, number> = { "Cuci Kering Lipat": 12000, "Cuci Setrika": 15000, Express: 20000, "Dry Cleaning": 30000 };
+      changes.total = (unitPrice[order.service] || 0) * weight;
+    } else {
+      changes.courierEmail = user.email;
+      changes.courierName = user.name;
+    }
+    updateOrder(order.id, changes);
     close();
   };
 

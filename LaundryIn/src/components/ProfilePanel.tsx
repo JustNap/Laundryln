@@ -1,6 +1,6 @@
 import { useEffect, useState, type FormEvent } from "react";
 import type { Role, UserProfile } from "../types";
-import { roleNames, saveUser } from "../services/orderService";
+import { roleNames } from "../services/orderService";
 import Button from "./Button";
 import Modal from "./Modal";
 import { Toast } from "./UI";
@@ -9,6 +9,7 @@ interface ProfilePanelProps {
   user: UserProfile;
   onUserChange: (user: UserProfile) => void;
   onLogout: () => void;
+  onDeleteAccount: () => void;
 }
 
 const roleExtra: Record<Role, string> = {
@@ -18,7 +19,7 @@ const roleExtra: Record<Role, string> = {
   admin: "Super Admin",
 };
 
-export default function ProfilePanel({ user, onUserChange, onLogout }: ProfilePanelProps) {
+export default function ProfilePanel({ user, onUserChange, onLogout, onDeleteAccount }: ProfilePanelProps) {
   const [name, setName] = useState(user.name);
   const [email, setEmail] = useState(user.email);
   const [extra, setExtra] = useState(user.phone || roleExtra[user.role]);
@@ -37,7 +38,6 @@ export default function ProfilePanel({ user, onUserChange, onLogout }: ProfilePa
     event.preventDefault();
     if (name.trim().length < 3 || !email.includes("@")) return;
     const updated: UserProfile = { ...user, name: name.trim(), email: email.trim(), phone: extra, address };
-    saveUser(updated);
     onUserChange(updated);
     setSaved(true);
     window.setTimeout(() => setSaved(false), 2500);
@@ -62,7 +62,7 @@ export default function ProfilePanel({ user, onUserChange, onLogout }: ProfilePa
         <Button type="submit">Simpan Perubahan</Button>
       </form>
       {saved && <Toast message="Profil berhasil diperbarui." />}
-      {deleteOpen && <Modal title="Hapus akun?" onClose={() => setDeleteOpen(false)}><p>Penghapusan akun demo akan mengakhiri sesi saat ini. Data pesanan simulasi tidak otomatis dihapus.</p><div className="modal-actions"><Button variant="secondary" onClick={() => setDeleteOpen(false)}>Batal</Button><Button variant="danger" onClick={() => { localStorage.removeItem("laundryin_user"); localStorage.removeItem("laundryin_profile"); setDeleteOpen(false); onLogout(); }}>Ya, keluar dan hapus sesi</Button></div></Modal>}
+      {deleteOpen && <Modal title="Hapus akun?" onClose={() => setDeleteOpen(false)}><p>Akun demo akan dihapus dari daftar pengguna. Pesanan milik Customer ini juga akan dihapus; penugasan milik Mitra atau Kurir akan dilepas. Tindakan ini tidak dapat dibatalkan.</p><div className="modal-actions"><Button variant="secondary" onClick={() => setDeleteOpen(false)}>Batal</Button><Button variant="danger" onClick={() => { setDeleteOpen(false); onDeleteAccount(); }}>Ya, hapus akun</Button></div></Modal>}
     </div>
   );
 }

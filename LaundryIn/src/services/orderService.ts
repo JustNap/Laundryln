@@ -3,6 +3,7 @@ import type { Order, OrderStatus, Role, UserProfile } from "../types";
 export const STORAGE_KEYS = {
   orders: "laundryin_orders",
   user: "laundryin_user",
+  users: "laundryin_users",
   profile: "laundryin_profile",
   selectedOrder: "laundryin_selected_order",
 };
@@ -123,6 +124,21 @@ export function loadUser(): UserProfile | null {
 
 export function saveUser(user: UserProfile): void {
   localStorage.setItem(STORAGE_KEYS.user, JSON.stringify(user));
+}
+
+export function loadUsers(): UserProfile[] {
+  try {
+    const raw = localStorage.getItem(STORAGE_KEYS.users);
+    if (!raw) return [];
+    const parsed: unknown = JSON.parse(raw);
+    return Array.isArray(parsed) ? (parsed as UserProfile[]) : [];
+  } catch {
+    return [];
+  }
+}
+
+export function saveUsers(users: UserProfile[]): void {
+  localStorage.setItem(STORAGE_KEYS.users, JSON.stringify(users));
 }
 
 export function customerOrders(orders: Order[], user: UserProfile): Order[] {

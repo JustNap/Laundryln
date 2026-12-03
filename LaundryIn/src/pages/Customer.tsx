@@ -18,6 +18,7 @@ interface CustomerPageProps {
   setSelectedOrderId: (id: string) => void;
   onUserChange: (user: UserProfile) => void;
   onLogout: () => void;
+  onDeleteAccount: () => void;
 }
 
 export default function CustomerPage(props: CustomerPageProps) {
@@ -26,7 +27,7 @@ export default function CustomerPage(props: CustomerPageProps) {
   if (page === "tracking" || page === "detail") return <Tracking {...props} />;
   if (page === "history") return <History {...props} />;
   if (page === "payment") return <Payment {...props} />;
-  if (page === "profile") return <ProfilePanel user={props.user} onUserChange={props.onUserChange} onLogout={props.onLogout} />;
+  if (page === "profile") return <ProfilePanel user={props.user} onUserChange={props.onUserChange} onLogout={props.onLogout} onDeleteAccount={props.onDeleteAccount} />;
   return <CustomerDashboard {...props} />;
 }
 
@@ -97,7 +98,7 @@ function Booking({ addOrder, navigate, user, setSelectedOrderId }: CustomerPageP
         <div className="form-section"><span className="section-no">2</span><div><h3>Detail penjemputan</h3><p>Kurir akan datang sesuai jadwal pilihanmu.</p></div></div>
         <div className="form-grid">
           <label className="full">Alamat penjemputan<textarea value={address} onChange={(event) => setAddress(event.target.value)} required /></label>
-          <label>Tanggal<input type="date" value={date} min={new Date().toISOString().slice(0, 10)} onChange={(event) => setDate(event.target.value)} required /></label>
+          <label>Tanggal<input type="date" value={date} min={new Date(Date.now() - new Date().getTimezoneOffset() * 60000).toISOString().slice(0, 10)} onChange={(event) => setDate(event.target.value)} required /></label>
           <label>Waktu penjemputan<select value={pickupTime} onChange={(event) => setPickupTime(event.target.value)}><option>08:00–10:00</option><option>10:00–12:00</option><option>13:00–15:00</option><option>16:00–18:00</option></select></label>
           <label>Estimasi berat (kg)<input type="number" min="1" max="30" value={weight} onChange={(event) => setWeight(Math.max(1, Math.min(30, Number(event.target.value) || 1)))} /></label>
           <label className="full">Catatan untuk kurir<textarea value={note} onChange={(event) => setNote(event.target.value)} placeholder="Contoh: titip ke satpam jika tidak ada orang" /></label>

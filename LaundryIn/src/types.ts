@@ -33,6 +33,8 @@ export interface Order {
   rating?: number;
   review?: string;
   courierName?: string;
+  partnerEmail?: string;
+  courierEmail?: string;
 }
 
 export interface UserProfile {
