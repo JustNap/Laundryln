@@ -34,7 +34,7 @@ export default function Auth({ mode, onBack, onSuccess, onSwitch, initialRole = 
       return setError("Email sudah terdaftar. Silakan masuk menggunakan akun tersebut.");
     }
 
-    if (mode === "login" && role === "admin" && (normalizedEmail !== "admin@laundryin.id" || password !== "Admin123!")) {
+    if (mode === "login" && role === "admin" && (normalizedEmail !== "admin@gmail.com" || password !== "Admin123")) {
       return setError("Kredensial Admin demo tidak sesuai. Periksa email dan kata sandi pada petunjuk demo.");
     }
 
@@ -65,7 +65,7 @@ export default function Auth({ mode, onBack, onSuccess, onSwitch, initialRole = 
           {error && <div className="form-error" role="alert">{error}</div>}
           <Button type="submit">{mode === "login" ? "Masuk" : "Buat Akun"} <Icon name="arrow" size={18} /></Button>
           {!(mode === "login" && role === "admin") && <p className="auth-switch">{mode === "login" ? "Belum punya akun?" : "Sudah punya akun?"} <button type="button" onClick={onSwitch}>{mode === "login" ? "Daftar sekarang" : "Masuk di sini"}</button></p>}
-          <div className="demo-note">{role === "admin" ? <>Akun Admin demo: <b>admin@laundryin.id</b> · Kata sandi: <b>Admin123!</b>. Registrasi Admin tidak tersedia. Kredensial ini hanya untuk prototype lokal, bukan autentikasi produksi.</> : "Mode demo: gunakan email valid dan kata sandi minimal 6 karakter. Akun demo ini belum menggunakan autentikasi server produksi."}</div>
+          <div className="demo-note">{role === "admin" ? <>Akun Admin demo: <b>admin@gmail.com</b> · Kata sandi: <b>Admin123</b>. Registrasi Admin tidak tersedia. Kredensial ini hanya untuk prototype lokal, bukan autentikasi produksi.</> : "Mode demo: gunakan email valid dan kata sandi minimal 6 karakter. Akun demo ini belum menggunakan autentikasi server produksi."}</div>
         </form>
       </section>
     </div>
