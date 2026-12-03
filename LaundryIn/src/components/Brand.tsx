@@ -34,7 +34,7 @@ export function Logo({ light = false }: { light?: boolean }) {
   return (
     <div className={`logo ${light ? "logo-light" : ""}`}>
       <img
-        src="/logo-laundryin.webp"
+        src={`${import.meta.env.BASE_URL}logo-laundryin.webp`}
         alt="LaundryIn"
         className="logo-image"
       />
